@@ -1,0 +1,29 @@
+name: Build Windows plugin
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: teamspeak/ts3client-pluginsdk
+          path: sdk
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Compile
+        shell: cmd
+        run: cl /nologo /EHsc /LD /I sdk\include plugin.cpp user32.lib /link /OUT:ModernSoundboard.dll
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package/plugins, dist
+          Copy-Item ModernSoundboard.dll package/plugins/
+          Copy-Item package.ini package/
+          Compress-Archive -Path package/* -DestinationPath dist/ModernSoundboard.zip
+          Rename-Item dist/ModernSoundboard.zip ModernSoundboard.ts3_plugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModernSoundboard-Windows-x64
+          path: dist/ModernSoundboard.ts3_plugin
